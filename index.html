@@ -1,26 +1,339 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Космо-рывок</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Космо-рывок 3D</title>
+<meta name="claude:search" content="Трёхмерная аркадная игра про космический корабль, который летит сквозь астероидное поле. Игрок ведёт корабль пальцем или мышкой, собирает золотые звёзды, щиты и турбо и облетает вращающиеся астероиды. Играет 8-битная чиптюн-музыка, есть звуковые эффекты и кнопка выключения звука. Неоновая космическая сцена на Three.js с планетой и звёздным полем, похожа на endless runner.">
 <style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03051b;color:#fff;font-family:system-ui,Arial,sans-serif}canvas{display:block;width:100%;height:100%}.hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px 14px}.top{display:flex;justify-content:space-between;gap:8px;font-weight:900;text-shadow:0 2px 5px #000}.pill{padding:8px 12px;border:2px solid #5fdbff;border-radius:16px;background:#07133ddd;box-shadow:0 0 16px #34bfff55}.energy{position:absolute;left:14px;right:14px;top:62px;height:14px;border:2px solid #889cff;border-radius:10px;background:#0a123d;overflow:hidden}.energy i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4c85,#ffe95a,#55f7ff);transition:.15s}.tip{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90%;padding:8px 14px;border-radius:16px;background:#09143ddd;color:#cfe8ff;font-size:13px;font-weight:800}.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 35%,#233389dd,#04051ce8);text-align:center}.card{width:min(420px,100%);padding:24px 18px;border:2px solid #66eaff;border-radius:26px;background:#10184dee;box-shadow:0 0 40px #6c45ff88}.title{margin:0;font-size:clamp(38px,12vw,64px);line-height:.9;font-weight:1000;background:linear-gradient(#fff,#75ebff 55%,#b78cff);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #39218c)}.planet{font-size:76px;margin:14px}.card p{color:#d4dcff;font-weight:700}.btn{pointer-events:auto;width:100%;border:0;border-radius:18px;padding:15px;margin-top:10px;color:#07102c;background:linear-gradient(#fff56a,#ffb82f);font-size:21px;font-weight:1000;box-shadow:0 6px 0 #a34f18}.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #a34f18}.hide{display:none}.small{font-size:14px;color:#aebdff}.flash{animation:flash .25s}@keyframes flash{50%{filter:brightness(2)}}
-</style></head>
-<body><canvas id="game"></canvas>
-<div class="hud" id="hud"><div class="top"><div class="pill">⭐ <span id="score">0</span></div><div class="pill">🏆 <span id="best">0</span></div></div><div class="energy"><i id="energy"></i></div><div class="tip">Води пальцем — корабль летит за ним 🚀</div></div>
-<div class="screen" id="start"><div class="card"><h1 class="title">КОСМО<br>РЫВОК</h1><div class="planet">🪐</div><p>Собирай звёзды ⭐<br>Лови щиты 🛡️ и турбо ⚡<br>Облетай астероиды!</p><button class="btn" id="play">🚀 В КОСМОС!</button><div class="small">Управление пальцем или мышкой</div></div></div>
-<div class="screen hide" id="over"><div class="card"><h2 class="title">ПОЛЁТ<br>ОКОНЧЕН</h2><div class="planet">🌍</div><p>Звёзд собрано: <b id="final">0</b><br>Рекорд: <b id="record">0</b></p><button class="btn" id="again">🔄 ЕЩЁ РАЗ!</button></div></div>
+:root{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03051b;color:#fff;font-family:system-ui,Arial,sans-serif}
+canvas{display:block;width:100%;height:100%}
+.flash{animation:flash .3s}@keyframes flash{50%{filter:brightness(2.2) saturate(1.6)}}
+</style>
+</head>
+<body>
+<style>
+.hud{position:fixed;inset:0;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px 14px}
+.top{display:flex;justify-content:space-between;gap:8px;font-weight:900;text-shadow:0 2px 5px #000}
+.mid{display:flex;gap:8px}
+.pill{padding:8px 12px;border:2px solid #5fdbff;border-radius:16px;background:#07133ddd;box-shadow:0 0 16px #34bfff55}
+.pill.off{display:none}
+.energy{position:absolute;left:14px;right:14px;top:calc(max(12px,env(safe-area-inset-top)) + 50px);height:14px;border:2px solid #889cff;border-radius:10px;background:#0a123d;overflow:hidden}
+.energy i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4c85,#ffe95a,#55f7ff);transition:width .15s}
+.tip{position:absolute;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:90%;padding:8px 14px;border-radius:16px;background:#09143ddd;color:#cfe8ff;font-size:13px;font-weight:800}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 35%,#23338999,#04051cd0);text-align:center}
+.card{width:min(420px,100%);padding:24px 18px;border:2px solid #66eaff;border-radius:26px;background:#10184de6;box-shadow:0 0 40px #6c45ff88}
+.title{margin:0;font-size:clamp(38px,12vw,64px);line-height:.9;font-weight:1000;background:linear-gradient(#fff,#75ebff 55%,#b78cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #39218c)}
+.badge{display:inline-block;margin:12px 0 4px;padding:4px 12px;border-radius:12px;background:#ff2e7e;color:#fff;font-weight:1000;font-size:18px;box-shadow:0 4px 0 #8a1240}
+.card p{color:#d4dcff;font-weight:700}
+.btn{pointer-events:auto;width:100%;border:0;border-radius:18px;padding:15px;margin-top:10px;color:#07102c;background:linear-gradient(#fff56a,#ffb82f);font-size:21px;font-weight:1000;box-shadow:0 6px 0 #a34f18;cursor:pointer}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 #a34f18}
+.btn:focus-visible{outline:3px solid #66eaff;outline-offset:3px}
+.hide{display:none}
+.small{font-size:14px;color:#aebdff;margin-top:10px}
+</style>
+<style>.mute{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:48px;height:48px;border:2px solid #5fdbff;border-radius:16px;background:#07133ddd;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 0 16px #34bfff55}.mute:focus-visible{outline:3px solid #ffe95a}</style>
+<canvas id="game"></canvas>
+<button class="mute" id="mute" aria-label="Выключить звук">🔊</button>
+<div class="hud" id="hud">
+  <div class="top">
+    <div class="pill">⭐ <span id="score">0</span></div>
+    <div class="mid"><div class="pill off" id="shPill">🛡️ <span id="sh">0</span></div><div class="pill off" id="tuPill">⚡ <span id="tu">0</span></div></div>
+    <div class="pill">🏆 <span id="best">0</span></div>
+  </div>
+  <div class="energy"><i id="energy"></i></div>
+  <div class="tip" id="tip">Води пальцем — корабль летит за ним 🚀</div>
+</div>
+<div class="screen" id="start"><div class="card">
+  <h1 class="title">КОСМО<br>РЫВОК</h1><div class="badge">3D</div>
+  <p>Собирай звёзды ⭐<br>Лови щиты 🛡️ и турбо ⚡<br>Облетай астероиды!</p>
+  <button class="btn" id="play">🚀 В КОСМОС!</button>
+  <div class="small">🎵 8-битная музыка · звук — кнопка 🔊 или клавиша M</div>
+  <div class="small" id="status">Загружаем космос…</div>
+</div></div>
+<div class="screen hide" id="over"><div class="card">
+  <h2 class="title">ПОЛЁТ<br>ОКОНЧЕН</h2>
+  <p>Звёзд собрано: <b id="final">0</b><br>Рекорд: <b id="record">0</b></p>
+  <button class="btn" id="again">🔄 ЕЩЁ РАЗ!</button>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-const c=document.querySelector('#game'),x=c.getContext('2d'),$=s=>document.querySelector(s);let W,H,dpr,run=false,ship,items=[],stars=[],score=0,best=+(localStorage.cosmoBest||0),energy=100,last=0,spawn=0,speed=230,shield=0,turbo=0;
-function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);stars=Array.from({length:80},()=>({x:Math.random()*W,y:Math.random()*H,z:.3+Math.random()*1.5}))}addEventListener('resize',resize);resize();
-function reset(){ship={x:W/2,y:H*.8,tx:W/2,ty:H*.8,r:20};items=[];score=0;energy=100;speed=230;shield=0;turbo=0;spawn=0;last=performance.now();run=true;$('#score').textContent=0;$('#best').textContent=best;$('#energy').style.width='100%';$('#start').classList.add('hide');$('#over').classList.add('hide');requestAnimationFrame(loop)}
-function pointer(e){if(!run)return;let p=e.touches?e.touches[0]:e;ship.tx=Math.max(24,Math.min(W-24,p.clientX));ship.ty=Math.max(95,Math.min(H-30,p.clientY))}addEventListener('pointermove',pointer);addEventListener('pointerdown',pointer);addEventListener('touchmove',pointer,{passive:false});
-function make(){let r=Math.random(),type=r<.57?'rock':r<.84?'star':r<.93?'shield':'turbo';items.push({type,x:25+Math.random()*(W-50),y:-35,r:type==='rock'?18+Math.random()*18:18,spin:Math.random()*6,v:.8+Math.random()*.5})}
-function hit(a,b){let dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy<(a.r+b.r)*(a.r+b.r)}
-function end(){run=false;best=Math.max(best,score);localStorage.cosmoBest=best;$('#final').textContent=score;$('#record').textContent=best;$('#best').textContent=best;$('#over').classList.remove('hide')}
-function update(dt){stars.forEach(s=>{s.y+=speed*s.z*dt*(turbo?1.8:1);if(s.y>H){s.y=0;s.x=Math.random()*W}});ship.x+=(ship.tx-ship.x)*Math.min(1,dt*10);ship.y+=(ship.ty-ship.y)*Math.min(1,dt*10);spawn-=dt;if(spawn<=0){make();spawn=Math.max(.18,.62-score*.002)}speed=230+Math.min(300,score*2);if(shield>0)shield-=dt;if(turbo>0)turbo-=dt;energy-=dt*(turbo?1.8:2.8);if(energy<=0)return end();for(let i=items.length-1;i>=0;i--){let o=items[i];o.y+=speed*o.v*dt*(turbo?1.6:1);o.spin+=dt*3;if(hit(ship,o)){if(o.type==='rock'){if(shield>0){shield=0;items.splice(i,1);score+=2}else{energy-=28;items.splice(i,1);document.body.classList.remove('flash');void document.body.offsetWidth;document.body.classList.add('flash')}}else if(o.type==='star'){score++;energy=Math.min(100,energy+5);items.splice(i,1)}else if(o.type==='shield'){shield=6;items.splice(i,1)}else{turbo=5;items.splice(i,1)}}else if(o.y>H+50)items.splice(i,1)}$('#score').textContent=score;$('#energy').style.width=Math.max(0,energy)+'%'}
-function shipDraw(){x.save();x.translate(ship.x,ship.y);if(shield>0){x.beginPath();x.arc(0,0,31,0,7);x.strokeStyle='#61efff';x.lineWidth=5;x.shadowBlur=18;x.shadowColor='#52eaff';x.stroke()}x.fillStyle=turbo?'#fff35f':'#ff7b38';x.beginPath();x.moveTo(-9,17);x.lineTo(0,44+Math.random()*18);x.lineTo(9,17);x.fill();x.fillStyle='#e9f7ff';x.strokeStyle='#6752ff';x.lineWidth=4;x.beginPath();x.moveTo(0,-30);x.lineTo(22,20);x.lineTo(0,12);x.lineTo(-22,20);x.closePath();x.fill();x.stroke();x.fillStyle='#52ddff';x.beginPath();x.arc(0,-6,7,0,7);x.fill();x.restore()}
-function draw(){x.clearRect(0,0,W,H);let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#03051b');g.addColorStop(1,turbo?'#3a166f':'#11154a');x.fillStyle=g;x.fillRect(0,0,W,H);stars.forEach(s=>{x.globalAlpha=Math.min(1,s.z);x.fillStyle='#fff';x.fillRect(s.x,s.y,s.z*2,s.z*(turbo?18:5))});x.globalAlpha=1;items.forEach(o=>{x.save();x.translate(o.x,o.y);x.rotate(o.spin);x.font=(o.r*2)+'px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(o.type==='rock'?'☄️':o.type==='star'?'⭐':o.type==='shield'?'🛡️':'⚡',0,0);x.restore()});if(ship)shipDraw()}
-function loop(t){let dt=Math.min(.033,(t-last)/1000);last=t;if(run)update(dt);draw();if(run)requestAnimationFrame(loop)}
-$('#play').onclick=reset;$('#again').onclick=reset;$('#best').textContent=best;draw();
-</script></body></html>
+{
+const $ = s => document.querySelector(s);
+if (!window.THREE) { $('#status').textContent = 'Не удалось загрузить 3D-движок. Проверьте интернет и обновите страницу.'; }
+else {
+$('#status').textContent = 'Управление пальцем или мышкой';
+const T = THREE;
+const canvas = $('#game');
+const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+const scene = new T.Scene();
+scene.background = new T.Color(0x03051b);
+scene.fog = new T.Fog(0x070a2a, 60, 150);
+const camera = new T.PerspectiveCamera(62, 1, 0.1, 400);
+camera.position.set(0, 1.6, 9);
+
+// Свет
+scene.add(new T.HemisphereLight(0x9fb4ff, 0x1a0b3a, 0.9));
+const sun = new T.DirectionalLight(0xffffff, 1.1); sun.position.set(5, 8, 6); scene.add(sun);
+const rim = new T.DirectionalLight(0xb78cff, 0.8); rim.position.set(-6, -2, -8); scene.add(rim);
+
+// Планета с кольцом на заднем плане
+const planet = new T.Group();
+const pBody = new T.Mesh(new T.SphereGeometry(26, 48, 32), new T.MeshStandardMaterial({ color: 0x7b4dff, roughness: .8, emissive: 0x24104f }));
+const ring = new T.Mesh(new T.RingGeometry(34, 46, 64), new T.MeshBasicMaterial({ color: 0x66eaff, side: T.DoubleSide, transparent: true, opacity: .35, fog: false }));
+ring.rotation.x = Math.PI / 2.4; pBody.material.fog = false;
+planet.add(pBody, ring); planet.position.set(-55, 22, -260); scene.add(planet);
+
+// Звёздное поле
+const SN = 1400, sp = new Float32Array(SN * 3);
+const rnd = (a, b) => a + Math.random() * (b - a);
+for (let i = 0; i < SN; i++) { sp[i*3] = rnd(-70, 70); sp[i*3+1] = rnd(-45, 45); sp[i*3+2] = rnd(-220, 10); }
+const sGeo = new T.BufferGeometry(); sGeo.setAttribute('position', new T.BufferAttribute(sp, 3));
+const sMat = new T.PointsMaterial({ color: 0xffffff, size: .35, fog: false });
+scene.add(new T.Points(sGeo, sMat));
+
+// Корабль
+const ship = new T.Group();
+const hullMat = new T.MeshStandardMaterial({ color: 0xe9f7ff, roughness: .35, metalness: .3, flatShading: true });
+const trimMat = new T.MeshStandardMaterial({ color: 0x6752ff, roughness: .4, flatShading: true });
+const hull = new T.Mesh(new T.ConeGeometry(.55, 2.6, 6), hullMat); hull.rotation.x = -Math.PI / 2; ship.add(hull);
+const wingGeo = new T.BoxGeometry(2.8, .12, 1.1);
+const wing = new T.Mesh(wingGeo, trimMat); wing.position.set(0, -.1, .55); ship.add(wing);
+const finL = new T.Mesh(new T.BoxGeometry(.1, .7, .8), trimMat); finL.position.set(-1.35, .25, .75); ship.add(finL);
+const finR = finL.clone(); finR.position.x = 1.35; ship.add(finR);
+const cockpit = new T.Mesh(new T.SphereGeometry(.34, 16, 12), new T.MeshStandardMaterial({ color: 0x52ddff, emissive: 0x1677aa, roughness: .1 }));
+cockpit.scale.set(1, .8, 1.6); cockpit.position.set(0, .3, -.2); ship.add(cockpit);
+const flameMat = new T.MeshBasicMaterial({ color: 0xff7b38, transparent: true, opacity: .9 });
+const flame = new T.Mesh(new T.ConeGeometry(.38, 1.6, 12), flameMat); flame.rotation.x = Math.PI / 2; flame.position.z = 2; ship.add(flame);
+const engineLight = new T.PointLight(0xff8a3c, 1.4, 8); engineLight.position.z = 2.2; ship.add(engineLight);
+const bubble = new T.Mesh(new T.SphereGeometry(1.9, 24, 16), new T.MeshBasicMaterial({ color: 0x61efff, transparent: true, opacity: .22, wireframe: true }));
+bubble.visible = false; ship.add(bubble);
+scene.add(ship);
+
+// Объекты: астероиды, звёзды, щиты, турбо
+const rockMats = [0x8a7b70, 0x6f6a80, 0x9a6a52].map(c => new T.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }));
+function rockGeo(r) {
+  const g = new T.IcosahedronGeometry(r, 1), p = g.attributes.position, s = Math.random() * 10, v = new T.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const d = 1 + .22 * Math.sin(v.x * 4 + s) * Math.sin(v.y * 5 + s * 2) + .12 * Math.sin(v.z * 7 + s);
+    v.multiplyScalar(r * d); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
+function starShape(o, i, n) {
+  const sh = new T.Shape();
+  for (let k = 0; k < n * 2; k++) { const r = k % 2 ? i : o, a = k / (n * 2) * Math.PI * 2 + Math.PI / 2; k ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  return sh;
+}
+const ext = { depth: .25, bevelEnabled: true, bevelSize: .08, bevelThickness: .08, bevelSegments: 1 };
+const starGeo = new T.ExtrudeGeometry(starShape(.9, .4, 5), ext); starGeo.center();
+const starMat = new T.MeshStandardMaterial({ color: 0xffe95a, emissive: 0xb88a00, roughness: .3, metalness: .4 });
+const bolt = new T.Shape(); [[.15,.9],[-.45,-.05],[-.05,-.05],[-.25,-.9],[.45,.15],[.05,.15],[.25,.9]].forEach(([a,b],k)=>k?bolt.lineTo(a,b):bolt.moveTo(a,b));
+const boltGeo = new T.ExtrudeGeometry(bolt, ext); boltGeo.center();
+const boltMat = new T.MeshStandardMaterial({ color: 0xfff35f, emissive: 0xff6a00, roughness: .3 });
+const shieldGeo = new T.TorusGeometry(.7, .2, 12, 32);
+const shieldMat = new T.MeshStandardMaterial({ color: 0x61efff, emissive: 0x0e7fa8, roughness: .2, metalness: .5 });
+const shieldCore = new T.SphereGeometry(.38, 16, 12);
+
+let items = [];
+function make() {
+  const r = Math.random(), type = r < .57 ? 'rock' : r < .84 ? 'star' : r < .93 ? 'shield' : 'turbo';
+  let mesh, rad;
+  if (type === 'rock') { rad = rnd(.8, 1.7); mesh = new T.Mesh(rockGeo(rad), rockMats[Math.random() * 3 | 0]); }
+  else if (type === 'star') { rad = .9; mesh = new T.Mesh(starGeo, starMat); }
+  else if (type === 'shield') { rad = .9; mesh = new T.Group(); mesh.add(new T.Mesh(shieldGeo, shieldMat), new T.Mesh(shieldCore, shieldMat)); }
+  else { rad = .9; mesh = new T.Mesh(boltGeo, boltMat); }
+  mesh.position.set(rnd(-B.x, B.x), rnd(-B.y, B.y), -130);
+  scene.add(mesh);
+  items.push({ type, mesh, r: rad, v: rnd(.85, 1.25), spin: new T.Vector3(rnd(-2, 2), rnd(-2, 2), rnd(-1, 1)) });
+}
+function clearItems() { items.forEach(o => { scene.remove(o.mesh); if (o.type === 'rock') o.mesh.geometry.dispose(); }); items = []; }
+
+// ===== Звук: 8-битная музыка и эффекты на Web Audio =====
+const A = { ctx: null, master: null, mus: null, fx: null, on: true, step: 0, next: 0, timer: 0, playing: false };
+try { A.on = localStorage.getItem('cosmoSound3d') !== 'off'; } catch (e) {}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function audioInit() {
+  if (!A.ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    A.ctx = new AC();
+    A.master = A.ctx.createGain(); A.master.gain.value = A.on ? .7 : 0; A.master.connect(A.ctx.destination);
+    A.mus = A.ctx.createGain(); A.mus.gain.value = .32; A.mus.connect(A.master);
+    A.fx = A.ctx.createGain(); A.fx.gain.value = .55; A.fx.connect(A.master);
+    const len = A.ctx.sampleRate, buf = A.ctx.createBuffer(1, len, len), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    A.noiseBuf = buf;
+  }
+  if (A.ctx.state === 'suspended') A.ctx.resume().catch(() => {});
+}
+function tone(f, dur, type, vol, when, f2, dest) {
+  if (!A.ctx) return;
+  const t0 = when || A.ctx.currentTime, o = A.ctx.createOscillator(), g = A.ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g); g.connect(dest || A.fx); o.start(t0); o.stop(t0 + dur + .02);
+}
+function noise(dur, vol, when, hp, dest) {
+  if (!A.ctx) return;
+  const t0 = when || A.ctx.currentTime, s = A.ctx.createBufferSource(), g = A.ctx.createGain(), f = A.ctx.createBiquadFilter();
+  s.buffer = A.noiseBuf; f.type = 'highpass'; f.frequency.value = hp || 800;
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(dest || A.fx); s.start(t0, Math.random() * .5); s.stop(t0 + dur + .02);
+}
+const sfx = {
+  star(n) { const b = 76 + (n % 4) * 2, t = A.ctx && A.ctx.currentTime; tone(mtof(b), .08, 'square', .25, t); tone(mtof(b + 7), .12, 'square', .25, t + .06); },
+  shield() { const t = A.ctx && A.ctx.currentTime; [67, 71, 74, 79].forEach((m, i) => tone(mtof(m), .12, 'triangle', .4, t + i * .05)); },
+  turbo() { tone(180, .5, 'sawtooth', .18, 0, 1400); noise(.45, .12, 0, 2000); },
+  hit() { tone(160, .35, 'square', .35, 0, 40); noise(.3, .45, 0, 200); },
+  smash() { noise(.2, .35, 0, 600); tone(300, .15, 'square', .2, 0, 80); },
+  over() { const t = A.ctx && A.ctx.currentTime; [72, 67, 64, 60, 55].forEach((m, i) => tone(mtof(m), .22, 'square', .25, t + i * .14)); },
+  click() { tone(880, .06, 'square', .15); }
+};
+// Оригинальная мелодия, ля минор: Am – F – C – G, 16 шагов на такт
+const LEAD = [69,0,72,0,76,0,72,0,74,0,76,0,79,0,76,0, 77,0,76,0,72,0,69,0,72,0,74,0,72,0,0,0,
+              72,0,76,0,79,0,84,0,83,0,79,0,76,0,79,0, 79,0,74,0,71,0,74,0,79,0,81,0,83,0,0,0];
+const ROOT = [45, 41, 48, 43];
+const CHORD = [[57,60,64],[53,57,60],[60,64,67],[55,59,62]];
+function schedule() {
+  const spb = 60 / (turbo > 0 ? 168 : 140) / 4;
+  while (A.next < A.ctx.currentTime + .12) {
+    const st = A.step % 64, bar = st >> 4, i = st & 15, t = A.next;
+    if (LEAD[st]) tone(mtof(LEAD[st]), spb * 1.8, 'square', .16, t, 0, A.mus);
+    if (i % 2 === 0) tone(mtof(ROOT[bar] + (i % 4 ? 12 : 0)), spb * 1.6, 'triangle', .5, t, 0, A.mus);
+    tone(mtof(CHORD[bar][i % 3] + 12), spb * .7, 'square', .045, t, 0, A.mus);
+    if (i === 0 || i === 8 || i === 10) tone(150, .12, 'sine', .7, t, 45, A.mus);
+    if (i === 4 || i === 12) noise(.12, .3, t, 1200, A.mus);
+    if (i % 2 === 1) noise(.03, .12, t, 6000, A.mus);
+    A.next += spb; A.step++;
+  }
+}
+function musicStart() { if (!A.ctx || A.playing) return; A.playing = true; A.step = 0; A.next = A.ctx.currentTime + .05; A.timer = setInterval(schedule, 25); }
+function musicStop() { A.playing = false; clearInterval(A.timer); }
+function setSound(on) {
+  A.on = on; try { localStorage.setItem('cosmoSound3d', on ? 'on' : 'off'); } catch (e) {}
+  if (A.master) A.master.gain.setTargetAtTime(on ? .7 : 0, A.ctx.currentTime, .02);
+  $('#mute').textContent = on ? '🔊' : '🔇'; $('#mute').setAttribute('aria-label', on ? 'Выключить звук' : 'Включить звук');
+}
+$('#mute').addEventListener('pointerdown', e => e.stopPropagation());
+$('#mute').onclick = e => { e.stopPropagation(); audioInit(); setSound(!A.on); };
+addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'ь') { audioInit(); setSound(!A.on); } });
+document.addEventListener('visibilitychange', () => { if (!A.ctx) return; document.hidden ? A.ctx.suspend() : A.ctx.resume(); });
+setSound(A.on);
+
+// Состояние
+let best = 0; try { best = +(localStorage.getItem('cosmoBest3d') || 0); } catch (e) {}
+let run = false, score = 0, energy = 100, spawn = 0, speed = 40, shield = 0, turbo = 0, shake = 0;
+let baseFov = 64;
+const B = { x: 6, y: 3.5 }, target = new T.Vector2(0, 0), vel = new T.Vector2();
+$('#best').textContent = best;
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  baseFov = camera.aspect < 1 ? 80 : 64; camera.fov = baseFov; camera.updateProjectionMatrix();
+  // видимая область на плоскости корабля; камера следует за кораблём, поэтому можно шире экрана
+  const vh = Math.tan(T.MathUtils.degToRad(baseFov / 2)) * camera.position.z, vw = vh * camera.aspect;
+  B.x = Math.min(vw * 1.25, 15); B.y = Math.min(vh * 1.05, 9);
+}
+addEventListener('resize', resize); resize();
+
+const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 0, 1), 0), hitP = new T.Vector3(), ndc = new T.Vector2();
+function pointer(e) {
+  if (!run) return;
+  const p = e.touches ? e.touches[0] : e;
+  ndc.set(p.clientX / innerWidth * 2 - 1, -(p.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(plane, hitP)) target.set(T.MathUtils.clamp(hitP.x * 1.4, -B.x, B.x), T.MathUtils.clamp((hitP.y + 1) * 1.3, -B.y, B.y));
+  if (e.cancelable && e.touches) e.preventDefault();
+}
+addEventListener('pointermove', pointer); addEventListener('pointerdown', pointer);
+addEventListener('touchmove', pointer, { passive: false });
+
+function reset() {
+  clearItems(); score = 0; energy = 100; speed = 40; shield = 0; turbo = 0; spawn = 0; shake = 0;
+  ship.position.set(0, 0, 0); target.set(0, 0); run = true;
+  $('#score').textContent = 0; $('#energy').style.width = '100%';
+  $('#start').classList.add('hide'); $('#over').classList.add('hide'); $('#tip').classList.remove('hide');
+  audioInit(); sfx.click(); musicStop(); musicStart();
+}
+function end() {
+  run = false; musicStop(); sfx.over(); best = Math.max(best, score);
+  try { localStorage.setItem('cosmoBest3d', best); } catch (e) {}
+  $('#final').textContent = score; $('#record').textContent = best; $('#best').textContent = best;
+  $('#over').classList.remove('hide'); $('#again').focus();
+}
+function flash() { document.body.classList.remove('flash'); void document.body.offsetWidth; document.body.classList.add('flash'); }
+
+function update(dt) {
+  const prev = ship.position.clone();
+  ship.position.x += (target.x - ship.position.x) * Math.min(1, dt * 8);
+  ship.position.y += (target.y - ship.position.y) * Math.min(1, dt * 8);
+  vel.set((ship.position.x - prev.x) / dt, (ship.position.y - prev.y) / dt);
+  ship.rotation.z = T.MathUtils.lerp(ship.rotation.z, -vel.x * .05, .15);
+  ship.rotation.x = T.MathUtils.lerp(ship.rotation.x, vel.y * .04, .15);
+
+  spawn -= dt; if (spawn <= 0) { make(); spawn = Math.max(.18, .55 - score * .002); }
+  speed = 40 + Math.min(45, score * .3);
+  if (shield > 0) shield -= dt; if (turbo > 0) turbo -= dt;
+  energy -= dt * (turbo > 0 ? 1.8 : 2.8);
+  if (energy <= 0) return end();
+  if (score > 3) $('#tip').classList.add('hide');
+
+  const mv = speed * (turbo > 0 ? 1.6 : 1) * dt;
+  for (let i = items.length - 1; i >= 0; i--) {
+    const o = items[i], m = o.mesh;
+    m.position.z += mv * o.v;
+    m.rotation.x += o.spin.x * dt; m.rotation.y += o.spin.y * dt + (o.type !== 'rock' ? dt * 2 : 0); m.rotation.z += o.spin.z * dt;
+    if (m.position.distanceTo(ship.position) < o.r + .95) {
+      if (o.type === 'rock') {
+        if (shield > 0) { shield = 0; score += 2; sfx.smash(); } else { energy -= 28; flash(); shake = .35; sfx.hit(); }
+      } else if (o.type === 'star') { score++; energy = Math.min(100, energy + 5); sfx.star(score); }
+      else if (o.type === 'shield') { shield = 6; sfx.shield(); } else { turbo = 5; sfx.turbo(); }
+      scene.remove(m); if (o.type === 'rock') m.geometry.dispose(); items.splice(i, 1);
+    } else if (m.position.z > 12) { scene.remove(m); if (o.type === 'rock') m.geometry.dispose(); items.splice(i, 1); }
+  }
+  $('#score').textContent = score;
+  $('#energy').style.width = Math.max(0, energy) + '%';
+  $('#shPill').classList.toggle('off', shield <= 0); $('#sh').textContent = Math.ceil(shield);
+  $('#tuPill').classList.toggle('off', turbo <= 0); $('#tu').textContent = Math.ceil(turbo);
+}
+
+let last = performance.now(), t = 0;
+function loop(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now; t += dt;
+  if (run) update(dt);
+  // звёзды летят навстречу
+  const sv = (run ? speed * (turbo > 0 ? 2.2 : 1) : 14) * dt, pa = sGeo.attributes.position.array;
+  for (let i = 2; i < pa.length; i += 3) { pa[i] += sv; if (pa[i] > 10) { pa[i] = -220; pa[i-2] = rnd(-70, 70); pa[i-1] = rnd(-45, 45); } }
+  sGeo.attributes.position.needsUpdate = true;
+  planet.rotation.y += dt * .05;
+  // огонь двигателя, щит, турбо
+  const boost = turbo > 0;
+  flame.scale.set(1, (boost ? 1.8 : 1) * (.85 + Math.random() * .35), 1);
+  flame.position.z = boost ? 2.6 : 2;
+  flameMat.color.setHex(boost ? 0xfff35f : 0xff7b38);
+  bubble.visible = shield > 0; bubble.rotation.y += dt;
+  if (!run) { ship.position.y = Math.sin(t * 1.5) * .3; ship.rotation.z = Math.sin(t) * .15; }
+  const fov = baseFov + (boost ? 16 : 0); if (Math.abs(camera.fov - fov) > .1) { camera.fov += (fov - camera.fov) * .08; camera.updateProjectionMatrix(); }
+  scene.background.setHex(boost ? 0x12063a : 0x03051b);
+  // камера чуть следует за кораблём
+  shake = Math.max(0, shake - dt);
+  camera.position.x = ship.position.x * .45 + (Math.random() - .5) * shake;
+  camera.position.y = 1.6 + ship.position.y * .4 + (Math.random() - .5) * shake;
+  camera.lookAt(ship.position.x * .55, ship.position.y * .45, -12);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+$('#play').onclick = reset; $('#again').onclick = reset;
+}
+}
+</script>
+</body>
+</html>
