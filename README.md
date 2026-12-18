@@ -3,7 +3,7 @@
 Трёхмерная версия мобильной аркады «Космо-рывок». Ведите корабль пальцем или мышкой, собирайте звёзды ⭐, ловите щиты 🛡️ и турбо ⚡ и облетайте астероиды ☄️.
 
 **Играть:** `https://quantdaddy78.github.io/grisha-cosmo-dash/`
-**Классическая 2D-версия:** `https://<ваш-логин>.github.io/grisha-cosmo-dash/classic.html`
+**Классическая 2D-версия:** `https://quantdaddy78.github.io/grisha-cosmo-dash/classic.html`
 
 ## Что нового в 3D
 
